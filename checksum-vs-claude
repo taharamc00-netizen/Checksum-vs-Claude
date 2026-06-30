@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Build vs Buy — CareHub QA Automation vs Checksum</title>
+<style>
+  :root{
+    --ink:#0f1b2d;
+    --ink-soft:#3a4a61;
+    --paper:#f3efe6;
+    --paper-2:#ece6d8;
+    --line:#d4cbb8;
+    --ours:#1f6f5c;        /* deep teal-green: our stack */
+    --ours-soft:#e3efe9;
+    --theirs:#b5532a;      /* burnt sienna: checksum */
+    --theirs-soft:#f5e6dd;
+    --warn:#8a6d1f;
+    --warn-soft:#f1e9cf;
+    --card:#fbf9f4;
+    --shadow:0 1px 0 rgba(15,27,45,.04), 0 2px 8px rgba(15,27,45,.06);
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:0 24px;}
+
+  /* ---------- masthead ---------- */
+  header.masthead{
+    border-bottom:2px solid var(--ink);
+    padding:54px 0 26px;
+    margin-bottom:0;
+  }
+  .eyebrow{
+    font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace;
+    font-size:11px;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--ink-soft);margin:0 0 18px;
+  }
+  h1{
+    font-size:clamp(34px,6vw,62px);
+    line-height:1.02;
+    font-weight:600;
+    margin:0 0 16px;
+    letter-spacing:-.01em;
+  }
+  h1 .vs{font-style:italic;color:var(--theirs);font-weight:500;}
+  .standfirst{
+    font-size:clamp(16px,2.2vw,20px);
+    color:var(--ink-soft);
+    max-width:62ch;margin:0;
+  }
+  .meta-row{
+    display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:24px;
+    font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace;
+    font-size:11.5px;letter-spacing:.04em;color:var(--ink-soft);
+    text-transform:uppercase;
+  }
+  .meta-row span b{color:var(--ink);font-weight:600;}
+
+  /* ---------- verdict band ---------- */
+  .verdict{
+    background:var(--ink);
+    color:var(--paper);
+    border-radius:14px;
+    padding:30px 32px;
+    margin:36px 0 8px;
+    display:grid;grid-template-columns:auto 1fr;gap:26px;align-items:center;
+    box-shadow:var(--shadow);
+  }
+  .scoredial{
+    width:118px;height:118px;flex:0 0 auto;position:relative;
+  }
+  .scoredial svg{transform:rotate(-90deg);}
+  .scoredial .pct{
+    position:absolute;inset:0;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;
+  }
+  .scoredial .pct b{font-size:30px;line-height:1;font-weight:600;}
+  .scoredial .pct small{
+    font-family:"SF Mono",monospace;font-size:9px;letter-spacing:.16em;
+    text-transform:uppercase;opacity:.7;margin-top:4px;
+  }
+  .verdict h2{margin:0 0 8px;font-size:21px;font-weight:600;}
+  .verdict p{margin:0;color:#cdd6e0;font-size:15.5px;max-width:60ch;}
+  .verdict .lede{color:var(--paper);font-weight:600;}
+
+  /* ---------- toggle ---------- */
+  .controls{
+    position:sticky;top:0;z-index:20;
+    background:var(--paper);
+    padding:18px 0 14px;
+    border-bottom:1px solid var(--line);
+    margin-top:40px;
+  }
+  .seg{
+    display:inline-flex;background:var(--paper-2);border:1px solid var(--line);
+    border-radius:999px;padding:4px;gap:2px;
+  }
+  .seg button{
+    font-family:inherit;font-size:14px;font-weight:600;
+    border:0;background:transparent;color:var(--ink-soft);
+    padding:8px 18px;border-radius:999px;cursor:pointer;
+    transition:all .18s ease;white-space:nowrap;
+  }
+  .seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:var(--shadow);}
+  .seg button[data-side="ours"][aria-pressed="true"]{color:var(--ours);}
+  .seg button[data-side="theirs"][aria-pressed="true"]{color:var(--theirs);}
+  .seg button[data-side="risks"][aria-pressed="true"]{color:var(--warn);}
+  .controls .hint{
+    font-family:"SF Mono",monospace;font-size:11px;color:var(--ink-soft);
+    margin-left:14px;letter-spacing:.03em;
+  }
+  @media(max-width:620px){.controls .hint{display:none;}}
+
+  /* ---------- columns / cards ---------- */
+  section.panel{padding:34px 0 10px;}
+  .panel-head{display:flex;align-items:baseline;gap:14px;margin-bottom:6px;}
+  .panel-head h3{font-size:24px;margin:0;font-weight:600;}
+  .panel-head .tag{
+    font-family:"SF Mono",monospace;font-size:11px;letter-spacing:.12em;
+    text-transform:uppercase;padding:4px 10px;border-radius:6px;
+  }
+  .tag.ours{background:var(--ours-soft);color:var(--ours);}
+  .tag.theirs{background:var(--theirs-soft);color:var(--theirs);}
+  .tag.risks{background:var(--warn-soft);color:var(--warn);}
+  .panel-sub{color:var(--ink-soft);margin:0 0 22px;max-width:64ch;}
+
+  .cards{display:grid;gap:14px;}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:12px;
+    overflow:hidden;box-shadow:var(--shadow);
+  }
+  .card button.row{
+    width:100%;text-align:left;border:0;background:transparent;cursor:pointer;
+    display:grid;grid-template-columns:42px 1fr auto;gap:16px;align-items:center;
+    padding:18px 20px;font-family:inherit;
+  }
+  .card .idx{
+    font-family:"SF Mono",monospace;font-size:13px;font-weight:600;
+    width:42px;height:42px;border-radius:9px;display:flex;align-items:center;justify-content:center;
+  }
+  .ours .idx{background:var(--ours-soft);color:var(--ours);}
+  .theirs .idx{background:var(--theirs-soft);color:var(--theirs);}
+  .risks .idx{background:var(--warn-soft);color:var(--warn);}
+  .card .ttl{font-size:17px;font-weight:600;color:var(--ink);}
+  .card .chev{
+    font-family:"SF Mono",monospace;color:var(--ink-soft);font-size:18px;
+    transition:transform .2s ease;
+  }
+  .card[aria-expanded="true"] .chev{transform:rotate(45deg);}
+  .card .body{
+    display:grid;grid-template-rows:0fr;transition:grid-template-rows .26s ease;
+  }
+  .card .body>div{overflow:hidden;}
+  .card[aria-expanded="true"] .body{grid-template-rows:1fr;}
+  .card .body p{margin:0;padding:0 20px 20px 78px;color:var(--ink-soft);font-size:15.5px;}
+  .card .body p .em{color:var(--ink);font-weight:600;font-style:normal;}
+  @media(max-width:560px){
+    .card .body p{padding-left:20px;}
+    .card button.row{grid-template-columns:34px 1fr auto;gap:12px;padding:15px 16px;}
+    .card .idx{width:34px;height:34px;font-size:12px;}
+  }
+
+  /* ---------- scoreboard ---------- */
+  .scoreboard{
+    margin:30px 0 6px;background:var(--card);border:1px solid var(--line);
+    border-radius:12px;padding:24px;box-shadow:var(--shadow);
+  }
+  .scoreboard h4{margin:0 0 4px;font-size:18px;font-weight:600;}
+  .scoreboard .sub{color:var(--ink-soft);font-size:14px;margin:0 0 20px;}
+  .dim{margin-bottom:16px;}
+  .dim:last-child{margin-bottom:0;}
+  .dim .label{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;}
+  .dim .label b{font-size:14.5px;font-weight:600;}
+  .dim .label .who{font-family:"SF Mono",monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;}
+  .who.ours{color:var(--ours);}
+  .who.theirs{color:var(--theirs);}
+  .who.even{color:var(--ink-soft);}
+  .bar{height:9px;border-radius:6px;background:var(--paper-2);overflow:hidden;display:flex;}
+  .bar .fill-ours{background:var(--ours);}
+  .bar .fill-theirs{background:var(--theirs);}
+
+  /* ---------- bottom line ---------- */
+  .bottomline{
+    margin:40px 0 60px;border-top:2px solid var(--ink);padding-top:28px;
+  }
+  .bottomline h3{font-size:13px;font-family:"SF Mono",monospace;letter-spacing:.16em;
+    text-transform:uppercase;color:var(--ink-soft);margin:0 0 14px;}
+  .bottomline p{font-size:18px;max-width:66ch;margin:0 0 14px;}
+  .bottomline .pull{
+    border-left:3px solid var(--ours);padding-left:18px;font-style:italic;
+    color:var(--ink);font-size:19px;
+  }
+  footer{font-family:"SF Mono",monospace;font-size:11px;color:var(--ink-soft);
+    letter-spacing:.04em;padding:0 0 40px;}
+
+  .hidden{display:none !important;}
+  :focus-visible{outline:2.5px solid var(--ours);outline-offset:3px;border-radius:4px;}
+  @media(prefers-reduced-motion:reduce){*{transition:none !important;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="masthead">
+    <p class="eyebrow">QA Automation · Build-vs-Buy Brief</p>
+    <h1>Our Playwright stack <span class="vs">vs</span> Checksum</h1>
+    <p class="standfirst">A side-by-side read on where the in-house Claude Code + Playwright suite wins, where the vendor wins, and what to watch before anyone runs a pilot on a PHI product.</p>
+    <div class="meta-row">
+      <span><b>Product</b> · CareHub (PACE)</span>
+      <span><b>Stack</b> · Playwright · tRPC · GitHub Actions</span>
+      <span><b>Question</b> · keep building or buy</span>
+    </div>
+  </header>
+
+  <div class="verdict">
+    <div class="scoredial" aria-hidden="true">
+      <svg width="118" height="118" viewBox="0 0 118 118">
+        <circle cx="59" cy="59" r="50" fill="none" stroke="#2b3a4f" stroke-width="11"/>
+        <circle id="dialArc" cx="59" cy="59" r="50" fill="none" stroke="#3fae8f"
+          stroke-width="11" stroke-linecap="round"
+          stroke-dasharray="314" stroke-dashoffset="314"/>
+      </svg>
+      <div class="pct"><b>4 / 5</b><small>dims favor us</small></div>
+    </div>
+    <div>
+      <h2>Lean toward keeping the custom stack.</h2>
+      <p><span class="lede">Checksum's two genuine edges</span> are diff-scoped per-PR test generation and mid-run self-healing. Everything else — PHI safety, domain awareness, new-feature coverage, code ownership — favors building. For a healthcare product at this stage, the data residency question alone likely makes a pilot a legal review before a technical one.</p>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="seg" role="tablist" aria-label="Choose a view">
+      <button data-side="ours" aria-pressed="true">Where we win</button>
+      <button data-side="theirs" aria-pressed="false">Where they win</button>
+      <button data-side="risks" aria-pressed="false">Risks to watch</button>
+      <button data-side="score" aria-pressed="false">Scorecard</button>
+    </div>
+    <span class="hint">tap any card to expand</span>
+  </div>
+
+  <!-- OURS -->
+  <section class="panel" data-view="ours">
+    <div class="panel-head">
+      <h3>Where our setup beats Checksum</h3>
+      <span class="tag ours">In-house</span>
+    </div>
+    <p class="panel-sub">Five advantages, ordered by how much they matter for a PHI-handling clinical product.</p>
+    <div class="cards" id="cards-ours"></div>
+  </section>
+
+  <!-- THEIRS -->
+  <section class="panel hidden" data-view="theirs">
+    <div class="panel-head">
+      <h3>Where Checksum beats our setup</h3>
+      <span class="tag theirs">Vendor</span>
+    </div>
+    <p class="panel-sub">Five real advantages. Two are hard to replicate without dedicated infrastructure work; the rest are engineering hours we'd otherwise spend.</p>
+    <div class="cards" id="cards-theirs"></div>
+  </section>
+
+  <!-- RISKS -->
+  <section class="panel hidden" data-view="risks">
+    <div class="panel-head">
+      <h3>Risks to watch if we ever evaluate Checksum</h3>
+      <span class="tag risks">Diligence</span>
+    </div>
+    <p class="panel-sub">Open these before any pilot conversation gets serious.</p>
+    <div class="cards" id="cards-risks"></div>
+  </section>
+
+  <!-- SCORE -->
+  <section class="panel hidden" data-view="score">
+    <div class="panel-head">
+      <h3>Dimension scorecard</h3>
+      <span class="tag ours">Verdict</span>
+    </div>
+    <p class="panel-sub">Each bar shows the split of advantage on that dimension. Green is our stack, sienna is Checksum.</p>
+    <div class="scoreboard" id="scoreboard"></div>
+  </section>
+
+  <div class="bottomline">
+    <h3>Bottom line</h3>
+    <p class="pull">Checksum's two real advantages are diff-scoped per-PR test generation and mid-run self-healing. Both are hard to replicate without dedicated infrastructure work.</p>
+    <p>Everything else — PHI safety, domain knowledge, new-feature coverage, code ownership — favors the custom stack. For a healthcare product at CareHub's stage, the data residency issue alone likely makes Checksum a non-starter without a legal review.</p>
+  </div>
+
+  <footer>Internal decision brief · not a vendor endorsement · capability figures per Checksum's own claims</footer>
+
+</div>
+
+<script>
+const data = {
+  ours: [
+    {t:"PHI / data residency — probably decisive", b:"Checksum's SDK works like an analytics tracker: it collects real session data (DOM structure, interaction sequences, URLs, network calls) and sends it to their SaaS cloud. For a product handling PHI, that's <span class='em'>a legal review before adoption, at minimum</span>. Our setup never sends patient data off-premise."},
+    {t:"We can test what users haven't touched yet", b:"Checksum generates tests from real user traffic, so new features with zero sessions generate zero tests — bugs in newly shipped code go untested until real users hit them. <span class='em'>Claude Code starts from the spec or ticket, so tests exist on day one of a feature.</span>"},
+    {t:"Error paths and edge cases", b:"Users don't trigger 500s, empty states, or race conditions on purpose, so a traffic-derived model systematically misses them. <span class='em'>Our custom tests cover exactly the paths we decide are risky</span>, including ones that would never appear in production logs."},
+    {t:"Deep domain-model awareness", b:"Checksum sees DOM events and network calls. It knows nothing about participantCohort_id, how to create a test enrollment, org-scoped fixtures, or RBAC. <span class='em'>Our Claude Code setup has all of that context baked in.</span>"},
+    {t:"Full code ownership, no vendor lock-in", b:"The output is Playwright TypeScript we control — auditable, runner-agnostic, arbitrarily extensible. <span class='em'>There's no third-party in our CI whose reliability we depend on.</span>"}
+  ],
+  theirs: [
+    {t:"CI Guard per PR — auto-scoped to the diff", b:"On every PR, Checksum generates 50\u2013200 tests targeting the changed code and runs them inline — dynamic, diff-aware coverage with no human involvement. <span class='em'>Replicating this with Claude Code (watch the diff, prompt for targeted tests, parse results reliably in CI) is non-trivial custom work we haven't built.</span>"},
+    {t:"Real-time mid-run selector recovery", b:"When a selector fails mid-run, Checksum's CLI attempts on-the-fly fixes from stored fallback attributes, so the test doesn't abort. Our setup fails hard and needs a post-run healer cycle. <span class='em'>Checksum's claimed flake rate is 0.6% vs a 3\u20136% industry average.</span>"},
+    {t:"Automated \u201ctest broken vs app broken\u201d triage", b:"Checksum classifies failures automatically. <span class='em'>This is the most time-consuming manual task in any QA workflow</span> — our setup leaves it to whoever's reading CI output that morning."},
+    {t:"Volume bootstrapping from real traffic", b:"Checksum claims 100\u2013150 tests from traffic data in the first week. <span class='em'>Reaching that coverage with a custom setup means writing fixtures, page objects, and login flows, and reviewing every generated test</span> — real engineering hours."},
+    {t:"Notifications, dashboards, webhooks out of the box", b:"Slack, Teams, GitHub inline comments, 48+ webhook event types — all maintained for us. <span class='em'>We're building that ourselves</span> (which is exactly what the current branch is doing)."}
+  ],
+  risks: [
+    {t:"PHI exposure", b:"The session SDK hashes inner text but still collects DOM structure, URLs, and interaction sequences. <span class='em'>HIPAA counsel needed before any pilot.</span>"},
+    {t:"New-feature gap", b:"Low- or zero-traffic features get no tests until after release — <span class='em'>the same blind spot the traffic model creates everywhere.</span>"},
+    {t:"Healing still needs human review", b:"PRs are opened, not auto-merged. <span class='em'>Someone still reviews selector diffs</span> — the self-healing reduces the work but doesn't remove the human."}
+  ]
+};
+
+const score = [
+  {dim:"PHI / data residency", ours:95, who:"ours"},
+  {dim:"New-feature & edge coverage", ours:85, who:"ours"},
+  {dim:"Domain-model awareness", ours:90, who:"ours"},
+  {dim:"Code ownership & no lock-in", ours:80, who:"ours"},
+  {dim:"Per-PR diff-scoped generation", ours:20, who:"theirs"},
+  {dim:"Self-healing & flake rate", ours:25, who:"theirs"},
+  {dim:"Out-of-box integrations", ours:35, who:"theirs"}
+];
+
+function renderCards(key){
+  const host = document.getElementById('cards-'+key);
+  const sideClass = key;
+  host.innerHTML = data[key].map((c,i)=>`
+    <div class="card ${sideClass}" aria-expanded="false">
+      <button class="row" aria-expanded="false">
+        <span class="idx">${String(i+1).padStart(2,'0')}</span>
+        <span class="ttl">${c.t}</span>
+        <span class="chev">+</span>
+      </button>
+      <div class="body"><div><p>${c.b}</p></div></div>
+    </div>`).join('');
+  host.querySelectorAll('.card').forEach(card=>{
+    const btn = card.querySelector('button.row');
+    btn.addEventListener('click',()=>{
+      const open = card.getAttribute('aria-expanded')==='true';
+      card.setAttribute('aria-expanded', String(!open));
+      btn.setAttribute('aria-expanded', String(!open));
+    });
+  });
+}
+['ours','theirs','risks'].forEach(renderCards);
+
+function renderScore(){
+  const host = document.getElementById('scoreboard');
+  host.innerHTML = `<h4>Advantage by dimension</h4>
+    <p class="sub">Higher green means the custom stack carries that dimension.</p>` +
+    score.map(s=>{
+      const theirs = 100 - s.ours;
+      const whoLabel = s.who==='ours' ? 'Custom stack' : 'Checksum';
+      return `<div class="dim">
+        <div class="label"><b>${s.dim}</b><span class="who ${s.who}">${whoLabel}</span></div>
+        <div class="bar">
+          <div class="fill-ours" style="width:${s.ours}%"></div>
+          <div class="fill-theirs" style="width:${theirs}%"></div>
+        </div>
+      </div>`;
+    }).join('');
+}
+renderScore();
+
+// view switching
+const buttons = document.querySelectorAll('.seg button');
+const views = document.querySelectorAll('section.panel');
+buttons.forEach(b=>{
+  b.addEventListener('click',()=>{
+    buttons.forEach(x=>x.setAttribute('aria-pressed','false'));
+    b.setAttribute('aria-pressed','true');
+    const side = b.dataset.side;
+    views.forEach(v=>v.classList.toggle('hidden', v.dataset.view!==side));
+  });
+});
+
+// animate dial on load
+window.addEventListener('load',()=>{
+  const arc = document.getElementById('dialArc');
+  const frac = 4/5;
+  requestAnimationFrame(()=>{ arc.style.transition='stroke-dashoffset 1s ease'; arc.style.strokeDashoffset = 314*(1-frac); });
+});
+</script>
+</body>
+</html>
